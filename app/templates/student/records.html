@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}日々の記録 - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>日々の記録</h1>
+
+<div class="section-card">
+    <h2>新しい記録を作成</h2>
+    <form method="POST" action="">
+        {{ form.hidden_tag() }}
+
+        <div class="form-row">
+            <div class="form-group">
+                {{ form.date.label }}
+                {{ form.date(class="form-control") }}
+                {% if form.date.errors %}
+                    <div class="error">
+                        {% for error in form.date.errors %}<span>{{ error }}</span>{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                {{ form.attendance_status.label }}
+                {{ form.attendance_status(class="form-control") }}
+            </div>
+        </div>
+
+        <div class="form-group">
+            {{ form.activity_note.label }}
+            {{ form.activity_note(class="form-control", rows=3) }}
+        </div>
+
+        <div class="form-group">
+            {{ form.mood.label }}
+            {{ form.mood(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+            {{ form.reflection.label }}
+            {{ form.reflection(class="form-control", rows=4) }}
+        </div>
+
+        <div class="form-group">
+            {{ form.submit(class="btn btn-primary") }}
+        </div>
+    </form>
+</div>
+
+<div class="section-card">
+    <h2>過去の記録</h2>
+    {% if records.items %}
+        {% for record in records.items %}
+        <div class="record-card">
+            <div class="record-header">
+                <strong>{{ record.date }}</strong>
+                <span class="badge badge-{{ 'success' if record.attendance_status == 'present' else 'warning' }}">
+                    {% if record.attendance_status == 'present' %}出席
+                    {% elif record.attendance_status == 'late' %}遅刻
+                    {% elif record.attendance_status == 'absent' %}欠席
+                    {% else %}公欠{% endif %}
+                </span>
+            </div>
+            {% if record.activity_note %}<p><strong>活動:</strong> {{ record.activity_note }}</p>{% endif %}
+            {% if record.mood %}<p><strong>気分:</strong> {{ record.mood }}</p>{% endif %}
+            {% if record.reflection %}<p><strong>振り返り:</strong> {{ record.reflection }}</p>{% endif %}
+        </div>
+        {% endfor %}
+
+        <!-- ページネーション -->
+        {% if records.has_prev or records.has_next %}
+        <div class="pagination">
+            {% if records.has_prev %}
+                <a href="{{ url_for('student.records', page=records.prev_num) }}" class="btn btn-secondary">前へ</a>
+            {% endif %}
+            <span>ページ {{ records.page }} / {{ records.pages }}</span>
+            {% if records.has_next %}
+                <a href="{{ url_for('student.records', page=records.next_num) }}" class="btn btn-secondary">次へ</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    {% else %}
+        <p>記録がありません。</p>
+    {% endif %}
+</div>
+{% endblock %}

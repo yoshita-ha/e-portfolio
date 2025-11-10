@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}ポートフォリオ - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>ポートフォリオ</h1>
+
+<div class="action-buttons">
+    <a href="{{ url_for('student.portfolio_create_text') }}" class="btn btn-primary">テキストを作成</a>
+    <a href="{{ url_for('student.portfolio_create_link') }}" class="btn btn-primary">リンクを追加</a>
+    <a href="{{ url_for('student.portfolio_create_file') }}" class="btn btn-primary">ファイルをアップロード</a>
+</div>
+
+{% if portfolios.items %}
+    <div class="portfolio-grid">
+        {% for portfolio in portfolios.items %}
+        <div class="portfolio-card">
+            <h3>{{ portfolio.title }}</h3>
+            <span class="badge badge-info">{{ portfolio.portfolio_type|upper }}</span>
+            {% if portfolio.description %}<p>{{ portfolio.description }}</p>{% endif %}
+
+            {% if portfolio.portfolio_type == 'link' %}
+                <a href="{{ portfolio.external_url }}" target="_blank" class="btn btn-sm btn-secondary">リンクを開く</a>
+            {% elif portfolio.portfolio_type == 'file' %}
+                <p>ファイル: {{ portfolio.file_path }}</p>
+            {% endif %}
+
+            {% if portfolio.tags %}<p class="tags">タグ: {{ portfolio.tags }}</p>{% endif %}
+            <p class="text-muted">作成日: {{ portfolio.created_at.strftime('%Y-%m-%d') }}</p>
+
+            <form method="POST" action="{{ url_for('student.portfolio_delete', id=portfolio.id) }}" style="display: inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('本当に削除しますか？')">削除</button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- ページネーション -->
+    {% if portfolios.has_prev or portfolios.has_next %}
+    <div class="pagination">
+        {% if portfolios.has_prev %}
+            <a href="{{ url_for('student.portfolio', page=portfolios.prev_num) }}" class="btn btn-secondary">前へ</a>
+        {% endif %}
+        <span>ページ {{ portfolios.page }} / {{ portfolios.pages }}</span>
+        {% if portfolios.has_next %}
+            <a href="{{ url_for('student.portfolio', page=portfolios.next_num) }}" class="btn btn-secondary">次へ</a>
+        {% endif %}
+    </div>
+    {% endif %}
+{% else %}
+    <p>ポートフォリオがありません。</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}教員ダッシュボード - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>教員ダッシュボード</h1>
+<p>ようこそ、{{ current_user.full_name }}先生</p>
+
+<div class="dashboard-stats">
+    <div class="stat-card">
+        <h3>学生数</h3>
+        <div class="stat-number">{{ student_count }}</div>
+        <p>人</p>
+    </div>
+    <div class="stat-card">
+        <h3>チャンネル</h3>
+        <div class="stat-number">{{ channel_count }}</div>
+        <p>件</p>
+    </div>
+    <div class="stat-card">
+        <h3>プロジェクト</h3>
+        <div class="stat-number">{{ project_count }}</div>
+        <p>件</p>
+    </div>
+    <div class="stat-card">
+        <h3>未読メッセージ</h3>
+        <div class="stat-number">{{ unread_count }}</div>
+        <p>件</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h2>最近の投稿</h2>
+    {% if recent_posts %}
+        <div class="posts-list">
+            {% for post in recent_posts %}
+            <div class="post-item">
+                <div class="post-header">
+                    <strong>{{ post.author.full_name }}</strong>
+                    <span class="text-muted">{{ post.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+                </div>
+                <p>{{ post.content|truncate(100) }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>投稿がありません。</p>
+    {% endif %}
+</div>
+
+<div class="quick-links">
+    <a href="{{ url_for('teacher.students') }}" class="btn btn-primary">学生一覧</a>
+    <a href="{{ url_for('teacher.channel_create') }}" class="btn btn-primary">チャンネル作成</a>
+    <a href="{{ url_for('teacher.project_create') }}" class="btn btn-primary">プロジェクト作成</a>
+</div>
+{% endblock %}

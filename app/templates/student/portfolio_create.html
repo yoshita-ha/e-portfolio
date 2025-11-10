@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}ポートフォリオ作成 - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>ポートフォリオ作成
+    {% if type == 'text' %}(テキスト)
+    {% elif type == 'link' %}(リンク)
+    {% elif type == 'file' %}(ファイル)
+    {% endif %}
+</h1>
+
+<div class="section-card">
+    <form method="POST" action="" {% if type == 'file' %}enctype="multipart/form-data"{% endif %}>
+        {{ form.hidden_tag() }}
+
+        <div class="form-group">
+            {{ form.title.label }}
+            {{ form.title(class="form-control") }}
+            {% if form.title.errors %}
+                <div class="error">
+                    {% for error in form.title.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            {{ form.description.label }}
+            {{ form.description(class="form-control", rows=3) }}
+        </div>
+
+        {% if type == 'text' %}
+        <div class="form-group">
+            {{ form.content.label }}
+            {{ form.content(class="form-control", rows=10) }}
+            {% if form.content.errors %}
+                <div class="error">
+                    {% for error in form.content.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% elif type == 'link' %}
+        <div class="form-group">
+            {{ form.external_url.label }}
+            {{ form.external_url(class="form-control") }}
+            {% if form.external_url.errors %}
+                <div class="error">
+                    {% for error in form.external_url.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% elif type == 'file' %}
+        <div class="form-group">
+            {{ form.file.label }}
+            {{ form.file(class="form-control") }}
+            {% if form.file.errors %}
+                <div class="error">
+                    {% for error in form.file.errors %}<span>{{ error }}</span>{% endfor %}
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <div class="form-group">
+            {{ form.tags.label }}
+            {{ form.tags(class="form-control") }}
+        </div>
+
+        <div class="form-group">
+            {{ form.submit(class="btn btn-primary") }}
+            <a href="{{ url_for('student.portfolio') }}" class="btn btn-secondary">キャンセル</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}学生ダッシュボード - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>ダッシュボード</h1>
+<p>ようこそ、{{ current_user.full_name }}さん</p>
+
+<div class="dashboard-stats">
+    <div class="stat-card">
+        <h3>ポートフォリオ</h3>
+        <div class="stat-number">{{ portfolio_count }}</div>
+        <p>作品数</p>
+    </div>
+    <div class="stat-card">
+        <h3>未読メッセージ</h3>
+        <div class="stat-number">{{ unread_count }}</div>
+        <p>件</p>
+    </div>
+    <div class="stat-card">
+        <h3>プロジェクト</h3>
+        <div class="stat-number">{{ assignments|length }}</div>
+        <p>配属中</p>
+    </div>
+</div>
+
+<div class="dashboard-section">
+    <h2>最近の記録</h2>
+    {% if recent_records %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>日付</th>
+                    <th>出席</th>
+                    <th>活動内容</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for record in recent_records %}
+                <tr>
+                    <td>{{ record.date }}</td>
+                    <td>
+                        {% if record.attendance_status == 'present' %}出席
+                        {% elif record.attendance_status == 'late' %}遅刻
+                        {% elif record.attendance_status == 'absent' %}欠席
+                        {% else %}公欠{% endif %}
+                    </td>
+                    <td>{{ record.activity_note|truncate(50) if record.activity_note else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <a href="{{ url_for('student.records') }}" class="btn btn-secondary">すべての記録を見る</a>
+    {% else %}
+        <p>記録がありません。<a href="{{ url_for('student.records') }}">記録を作成する</a></p>
+    {% endif %}
+</div>
+
+<div class="dashboard-section">
+    <h2>配属プロジェクト</h2>
+    {% if assignments %}
+        <div class="card-grid">
+            {% for assignment, project_name, project_desc in assignments %}
+            <div class="card">
+                <h3>{{ project_name }}</h3>
+                <p>{{ project_desc|truncate(100) if project_desc else '説明なし' }}</p>
+                {% if assignment.role %}<p><strong>役割:</strong> {{ assignment.role }}</p>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>プロジェクトに配属されていません。</p>
+    {% endif %}
+</div>
+{% endblock %}

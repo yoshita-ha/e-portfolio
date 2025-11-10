@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}{{ student.full_name }} - eポートフォリオシステム{% endblock %}
+
+{% block content %}
+<h1>{{ student.full_name }}</h1>
+<div class="student-info">
+    <p><strong>学生ID:</strong> {{ student.student_id or '未設定' }}</p>
+    <p><strong>メールアドレス:</strong> {{ student.email }}</p>
+    <p><strong>ユーザー名:</strong> {{ student.username }}</p>
+</div>
+
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('records')">日々の記録</button>
+    <button class="tab-btn" onclick="showTab('portfolios')">ポートフォリオ</button>
+    <button class="tab-btn" onclick="showTab('projects')">プロジェクト配属</button>
+</div>
+
+<div id="records-tab" class="tab-content">
+    <h2>日々の記録</h2>
+    {% if records %}
+        {% for record in records %}
+        <div class="record-card">
+            <div class="record-header">
+                <strong>{{ record.date }}</strong>
+                <span class="badge badge-{{ 'success' if record.attendance_status == 'present' else 'warning' }}">
+                    {% if record.attendance_status == 'present' %}出席
+                    {% elif record.attendance_status == 'late' %}遅刻
+                    {% elif record.attendance_status == 'absent' %}欠席
+                    {% else %}公欠{% endif %}
+                </span>
+            </div>
+            {% if record.activity_note %}<p><strong>活動:</strong> {{ record.activity_note }}</p>{% endif %}
+            {% if record.mood %}<p><strong>気分:</strong> {{ record.mood }}</p>{% endif %}
+            {% if record.reflection %}<p><strong>振り返り:</strong> {{ record.reflection }}</p>{% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>記録がありません。</p>
+    {% endif %}
+</div>
+
+<div id="portfolios-tab" class="tab-content" style="display:none;">
+    <h2>ポートフォリオ</h2>
+    {% if portfolios %}
+        <div class="portfolio-grid">
+            {% for portfolio in portfolios %}
+            <div class="portfolio-card">
+                <h3>{{ portfolio.title }}</h3>
+                <span class="badge badge-info">{{ portfolio.portfolio_type|upper }}</span>
+                {% if portfolio.description %}<p>{{ portfolio.description }}</p>{% endif %}
+                {% if portfolio.portfolio_type == 'link' %}
+                    <a href="{{ portfolio.external_url }}" target="_blank" class="btn btn-sm btn-secondary">リンクを開く</a>
+                {% endif %}
+                {% if portfolio.tags %}<p class="tags">タグ: {{ portfolio.tags }}</p>{% endif %}
+                <p class="text-muted">作成日: {{ portfolio.created_at.strftime('%Y-%m-%d') }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>ポートフォリオがありません。</p>
+    {% endif %}
+</div>
+
+<div id="projects-tab" class="tab-content" style="display:none;">
+    <h2>プロジェクト配属</h2>
+    {% if assignments %}
+        {% for assignment, project_name, project_desc, role, notes in assignments %}
+        <div class="card">
+            <h3>{{ project_name }}</h3>
+            {% if project_desc %}<p>{{ project_desc }}</p>{% endif %}
+            {% if role %}<p><strong>役割:</strong> {{ role }}</p>{% endif %}
+            {% if notes %}<p><strong>メモ:</strong> {{ notes }}</p>{% endif %}
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>プロジェクトに配属されていません。</p>
+    {% endif %}
+</div>
+
+<a href="{{ url_for('teacher.students') }}" class="btn btn-secondary">学生一覧に戻る</a>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showTab(tabName) {
+    // すべてのタブを非表示
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.style.display = 'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+
+    // 選択されたタブを表示
+    document.getElementById(tabName + '-tab').style.display = 'block';
+    event.target.classList.add('active');
+}
+</script>
+{% endblock %}

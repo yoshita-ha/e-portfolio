@@ -19,32 +19,30 @@
 
 ## 技術スタック
 
-### フロントエンド
-- React 18
-- TypeScript
-- Vite
-- React Router
-
 ### バックエンド
-- Node.js
-- Express
-- TypeScript
-- Better-SQLite3
+- **Flask** 3.0 - Pythonウェブフレームワーク
+- **SQLAlchemy** - ORM (Object-Relational Mapping)
+- **Flask-Login** - セッションベース認証
+- **Flask-WTF** - フォーム処理とCSRF保護
+- **Werkzeug** - パスワードハッシュ化
+- **SQLite** - データベース
 
-### 認証
-- JWT (JSON Web Tokens)
-- bcryptjs
+### フロントエンド
+- HTML5
+- CSS3
+- JavaScript (Vanilla)
+- Jinja2 テンプレートエンジン
 
 ## セットアップ手順
 
 ### 前提条件
-- Node.js 18以上
-- npm または yarn
+- Python 3.8以上
+- pip
 
 ### 1. 依存パッケージのインストール
 
 ```bash
-npm install
+pip install -r requirements.txt
 ```
 
 ### 2. 環境変数の設定
@@ -58,204 +56,183 @@ cp .env.example .env
 `.env`ファイルの内容を編集：
 
 ```env
-PORT=3001
-NODE_ENV=development
-JWT_SECRET=your-very-secure-secret-key-here
-DATABASE_PATH=./database.sqlite
-UPLOAD_DIR=./uploads
-MAX_FILE_SIZE=10485760
+SECRET_KEY=your-secret-key-here
+FLASK_APP=run.py
+FLASK_ENV=development
+DATABASE_URL=sqlite:///eportfolio.db
 ```
 
-**重要**: 本番環境では必ず`JWT_SECRET`を安全なランダム文字列に変更してください。
+**重要**: 本番環境では必ず`SECRET_KEY`を安全なランダム文字列に変更してください。
 
 ### 3. データベースの初期化
 
+アプリケーションを起動すると自動的にデータベースが作成されます：
+
 ```bash
-npm run db:migrate
+python run.py
+```
+
+または、Pythonシェルから手動で初期化：
+
+```bash
+python
+>>> from app import create_app, db
+>>> app = create_app()
+>>> with app.app_context():
+...     db.create_all()
 ```
 
 ### 4. 開発サーバーの起動
 
 ```bash
-npm run dev
+python run.py
 ```
 
-このコマンドで以下が同時に起動します：
-- フロントエンド開発サーバー: http://localhost:3000
-- バックエンドAPIサーバー: http://localhost:3001
+または
+
+```bash
+flask run --host=0.0.0.0 --port=5000
+```
+
+アプリケーションは http://localhost:5000 で起動します。
 
 ## 初期ユーザーの作成
 
-システムには初期ユーザーが登録されていないため、最初にユーザーを作成する必要があります。
+ブラウザで http://localhost:5000 にアクセスし、「新規登録」から教員または学生アカウントを作成できます。
 
-### 方法1: APIを直接呼び出す
+または、Pythonシェルから直接作成：
 
-```bash
-# 教員ユーザーを作成
-curl -X POST http://localhost:3001/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "teacher1",
-    "password": "password123",
-    "email": "teacher@example.com",
-    "fullName": "山田太郎",
-    "role": "teacher"
-  }'
+```python
+from app import create_app, db
+from app.models import User
 
-# 学生ユーザーを作成
-curl -X POST http://localhost:3001/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "username": "student1",
-    "password": "password123",
-    "email": "student1@example.com",
-    "fullName": "佐藤花子",
-    "role": "student",
-    "studentId": "20240001"
-  }'
-```
+app = create_app()
+with app.app_context():
+    # 教員ユーザーを作成
+    teacher = User(
+        username='teacher1',
+        email='teacher@example.com',
+        full_name='山田太郎',
+        role='teacher'
+    )
+    teacher.set_password('password123')
+    db.session.add(teacher)
 
-### 方法2: ブラウザの開発者ツールを使用
+    # 学生ユーザーを作成
+    student = User(
+        username='student1',
+        email='student1@example.com',
+        full_name='佐藤花子',
+        role='student',
+        student_id='20240001'
+    )
+    student.set_password('password123')
+    db.session.add(student)
 
-1. ブラウザで http://localhost:3000 にアクセス
-2. 開発者ツール（F12）を開く
-3. コンソールタブで以下を実行：
-
-```javascript
-// 教員ユーザーを作成
-fetch('/api/auth/register', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    username: 'teacher1',
-    password: 'password123',
-    email: 'teacher@example.com',
-    fullName: '山田太郎',
-    role: 'teacher'
-  })
-}).then(r => r.json()).then(console.log)
-
-// 学生ユーザーを作成
-fetch('/api/auth/register', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({
-    username: 'student1',
-    password: 'password123',
-    email: 'student1@example.com',
-    fullName: '佐藤花子',
-    role: 'student',
-    studentId: '20240001'
-  })
-}).then(r => r.json()).then(console.log)
+    db.session.commit()
+    print('ユーザーを作成しました')
 ```
 
 ## 本番環境へのデプロイ
 
-### 1. ビルド
+### 1. 環境変数の設定
 
 ```bash
-npm run build
+export FLASK_ENV=production
+export SECRET_KEY=your-very-secure-random-secret-key
 ```
 
-### 2. 本番サーバーの起動
+### 2. Gunicornで起動（推奨）
 
 ```bash
-NODE_ENV=production npm start
+pip install gunicorn
+gunicorn -w 4 -b 0.0.0.0:5000 run:app
+```
+
+### 3. Nginxリバースプロキシの設定例
+
+```nginx
+server {
+    listen 80;
+    server_name your-domain.com;
+
+    location / {
+        proxy_pass http://127.0.0.1:5000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location /static {
+        alias /path/to/e-portfolio/app/static;
+    }
+}
 ```
 
 ## プロジェクト構造
 
 ```
 e-portfolio/
-├── server/                 # バックエンド
-│   ├── database/          # データベース関連
-│   │   ├── db.ts         # DB接続
-│   │   ├── schema.sql    # テーブル定義
-│   │   └── migrate.ts    # マイグレーション
-│   ├── middleware/        # ミドルウェア
-│   │   └── auth.ts       # 認証ミドルウェア
-│   ├── routes/           # APIルート
-│   │   ├── auth.ts       # 認証
-│   │   ├── records.ts    # 日々の記録
-│   │   ├── channels.ts   # チャンネル
-│   │   ├── projects.ts   # プロジェクト
-│   │   ├── portfolios.ts # ポートフォリオ
-│   │   ├── messages.ts   # メッセージ
-│   │   └── students.ts   # 学生情報
-│   └── index.ts          # サーバーエントリーポイント
-├── src/                   # フロントエンド
-│   ├── components/       # Reactコンポーネント
-│   │   ├── student/     # 学生用コンポーネント
-│   │   └── teacher/     # 教員用コンポーネント
-│   ├── context/         # React Context
-│   │   └── AuthContext.tsx
-│   ├── pages/           # ページコンポーネント
-│   │   ├── Login.tsx
-│   │   ├── StudentDashboard.tsx
-│   │   └── TeacherDashboard.tsx
-│   ├── utils/           # ユーティリティ
-│   │   └── api.ts       # API呼び出し
-│   ├── App.tsx
-│   ├── main.tsx
-│   └── index.css
-├── uploads/              # アップロードファイル
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
+├── app/
+│   ├── __init__.py           # Flaskアプリケーションファクトリ
+│   ├── models.py             # SQLAlchemyモデル定義
+│   ├── forms.py              # Flask-WTFフォーム定義
+│   ├── routes/               # ルート（Blueprint）
+│   │   ├── __init__.py
+│   │   ├── auth.py           # 認証ルート
+│   │   ├── student.py        # 学生用ルート
+│   │   ├── teacher.py        # 教員用ルート
+│   │   └── common.py         # 共通ルート
+│   ├── templates/            # Jinja2テンプレート
+│   │   ├── base.html
+│   │   ├── auth/             # 認証関連
+│   │   ├── student/          # 学生用ページ
+│   │   └── teacher/          # 教員用ページ
+│   └── static/               # 静的ファイル
+│       ├── css/
+│       │   └── style.css
+│       └── js/
+│           └── script.js
+├── uploads/                  # アップロードファイル
+├── config.py                 # 設定ファイル
+├── run.py                    # アプリケーションエントリーポイント
+├── requirements.txt          # Python依存パッケージ
+├── .env                      # 環境変数
+├── .env.example              # 環境変数テンプレート
 └── README.md
 ```
 
-## API エンドポイント
+## 主なルート
 
 ### 認証
-- `POST /api/auth/register` - ユーザー登録
-- `POST /api/auth/login` - ログイン
+- `GET/POST /login` - ログイン
+- `GET/POST /register` - ユーザー登録
+- `GET /logout` - ログアウト
 
-### 日々の記録
-- `GET /api/records/daily` - 自分の記録を取得
-- `POST /api/records/daily` - 記録を作成/更新
-- `GET /api/records/daily/:studentId` - 学生の記録を取得（教員のみ）
+### 学生用
+- `GET /student/dashboard` - ダッシュボード
+- `GET/POST /student/records` - 日々の記録
+- `GET /student/portfolio` - ポートフォリオ一覧
+- `GET/POST /student/portfolio/create/*` - ポートフォリオ作成
+- `GET /student/channels` - チャンネル一覧
+- `GET /student/projects` - プロジェクト配属
+- `GET /student/messages` - メッセージ
 
-### チャンネル
-- `GET /api/channels` - チャンネル一覧
-- `POST /api/channels` - チャンネル作成（教員のみ）
-- `GET /api/channels/:channelId/posts` - 投稿一覧
-- `POST /api/channels/:channelId/posts` - 投稿作成
-
-### プロジェクト
-- `GET /api/projects` - プロジェクト一覧
-- `POST /api/projects` - プロジェクト作成（教員のみ）
-- `GET /api/projects/:projectId/assignments` - 配属一覧
-- `POST /api/projects/:projectId/assignments` - 学生を配属（教員のみ）
-- `GET /api/projects/my-assignments` - 自分の配属を取得
-
-### ポートフォリオ
-- `GET /api/portfolios` - 自分のポートフォリオ一覧
-- `GET /api/portfolios/student/:studentId` - 学生のポートフォリオ（教員のみ）
-- `POST /api/portfolios` - ポートフォリオ作成
-- `POST /api/portfolios/upload` - ファイルアップロード
-- `PUT /api/portfolios/:id` - ポートフォリオ更新
-- `DELETE /api/portfolios/:id` - ポートフォリオ削除
-
-### メッセージ
-- `GET /api/messages/inbox` - 受信メッセージ
-- `GET /api/messages/sent` - 送信メッセージ
-- `POST /api/messages` - メッセージ送信
-- `PATCH /api/messages/:id/read` - 既読にする
-- `GET /api/messages/unread-count` - 未読数取得
-
-### 学生（教員のみ）
-- `GET /api/students` - 学生一覧
-- `GET /api/students/:studentId` - 学生詳細
+### 教員用
+- `GET /teacher/dashboard` - ダッシュボード
+- `GET /teacher/students` - 学生一覧
+- `GET /teacher/students/<id>` - 学生詳細
+- `GET/POST /teacher/channels/create` - チャンネル作成
+- `GET/POST /teacher/projects/create` - プロジェクト作成
+- `GET /teacher/messages` - メッセージ
 
 ## セキュリティ
 
-- パスワードは bcryptjs でハッシュ化
-- JWT による認証
-- ロールベースのアクセス制御
-- SQL インジェクション対策（prepared statements）
-- ファイルアップロードのサイズ制限
+- **パスワードハッシュ化**: Werkzeugのgenerate_password_hash/check_password_hash
+- **セッション管理**: Flask-Loginによるセッションベース認証
+- **CSRF保護**: Flask-WTFによる自動CSRF トークン検証
+- **ロールベースアクセス制御**: デコレータによる権限チェック
+- **SQLインジェクション対策**: SQLAlchemy ORMによる自動エスケープ
+- **ファイルアップロード制限**: サイズと拡張子の制限
 
 ## 今後の拡張案
 
